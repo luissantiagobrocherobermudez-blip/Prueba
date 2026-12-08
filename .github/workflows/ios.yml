@@ -1,0 +1,34 @@
+name: Compilar IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar XcodeGen
+        run: brew install xcodegen
+      - name: Copiar la app web al proyecto
+        run: cp index.html ios/Web/index.html
+      - name: Compilar
+        working-directory: ios
+        run: |
+          xcodegen generate
+          xcodebuild -project InglesTecnico.xcodeproj -scheme InglesTecnico -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/InglesTecnico.app Payload/
+          zip -qry ../InglesTecnico.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: InglesTecnico-ipa
+          path: InglesTecnico.ipa
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.${{ github.run_number }}" InglesTecnico.ipa --title "Inglés técnico v1.${{ github.run_number }}" --notes "Archivo .ipa sin firmar. Instálalo con Sideloadly usando tu Apple ID."
