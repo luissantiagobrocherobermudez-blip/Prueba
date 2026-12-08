@@ -1,7 +1,7 @@
 name: Compilar IPA
 on:
   push:
-    branches: [main]
+    branches: [main, ingles-tecnico]
   workflow_dispatch:
 permissions:
   contents: write
